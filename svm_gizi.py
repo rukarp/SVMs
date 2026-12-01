@@ -42,7 +42,7 @@ def main():
     # --------------------------
           
     # --------- cancer ---------
-    X_train, X_test, Y_train, Y_test = ca.X6_5_train, ca.X_test, ca.Y6_5_train, ca.Y_test
+    #X_train, X_test, Y_train, Y_test = ca.X6_5_train, ca.X_test, ca.Y6_5_train, ca.Y_test
     # --------------------------
     
     # ---------- adult ---------
@@ -77,7 +77,7 @@ def main():
     # --- カーネルを指定してインスタンスを生成 ---
     mysvm = MySVM_g(kernel = 'linear', C = 1)#, tol = 1e-10)
     #mysvm = MySVM_g(kernel = 'poly', degree = 2, coef0 = 1.0, C = 1)
-    #mysvm = MySVM_g(kernel = 'rbf', gamma = 1, C = 1)#, tol = 0.1)
+    #mysvm = MySVM_g(kernel = 'rbf', gamma = .1, C = 1)#, tol = 0.1)
     #mysvm = MySVM_g(kernel = 'sigmoid', gamma = 1.0, coef0 = 1.0, C = 1.0)
     
     plt = True

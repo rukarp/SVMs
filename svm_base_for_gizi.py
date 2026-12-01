@@ -386,13 +386,17 @@ class BaseSVM_for_Gizi(MySVM):
             f_val = np.array([self.f(x) for x in X])
             f_sign = np.where(f_val >= 0, 1, -1)
             f_val_proj = f_sign
-        
+
+            time_start = time.time()
+
             for i in range(X.shape[0]):                
                 x = self.move_toward_decision_boundary(self.f, self.grad_f, X[i], f_val_proj[i], lr, bounds_eps, max_iter)                                
                 data = np.vstack((data, x.reshape(1, -1)))
 
-                if i % 100 == 0:
-                   print(f"{i}")
+                if i % 10 == 0:
+                   time_end = time.time()
+                   print(f"{i}, {time_end - time_start:.12f}")
+                   time_start = time.time()
                 
         # 元データからサポートベクターを除去
         data = np.delete(data, ind_sv, axis=0)

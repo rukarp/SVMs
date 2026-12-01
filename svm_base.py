@@ -302,6 +302,38 @@ class BaseSVM:
             b = 0  
 
         return b
+    
+    def _calculate_b_by_E(self, y, alphas, E):
+        """
+        バイアス項 b をエラーキャッシュから計算する関数
+
+        パラメータ:
+        y (array-like): トレーニングデータのラベル
+        alphas (array-like): アルファ値の配列
+        E (array-like): エラーキャッシュの配列
+        
+        戻り値:
+        float: b の値
+        """
+        I_0 = np.where((alphas > self.ME) & (alphas < self.C - self.ME))[0]
+        
+        if len(I_0) > 0:
+            b = -np.mean(E[I_0])
+        
+        else:
+            I_1 = np.where((alphas <= self.ME) & (y == 1))[0]
+            I_2 = np.where((alphas >= self.C - self.ME) & (y == -1))[0]
+            I_3 = np.where((alphas >= self.C - self.ME) & (y == 1))[0]
+            I_4 = np.where((alphas <= self.ME) & (y == -1))[0]
+                
+            I_up = np.concatenate((I_0, I_1, I_2))
+            I_low = np.concatenate((I_0, I_3, I_4))
+            
+            b_min = -np.min(E[I_up])
+            b_max = -np.max(E[I_low])
+            b = (b_min + b_max) / 2
+
+        return b
 
 
 

@@ -975,6 +975,18 @@ class BaseDSMO_for_Gizi(BaseDSMO):
             # 失敗時のメッセージ
             if not flag[i]:
                 print(f"Retry failed for index {i} in 'other' category.", flush=True)
+                print(
+                    f"index={i}, "
+                    f"y*f(x)={y[i] * self.f(X[i]):.6f}, "
+                    f"||w||={np.linalg.norm(self.w):.6f}, "
+                    f"r={r[i]:.6f}, "
+                    f"max_possible={y[i] * self.f(X[i]) + np.linalg.norm(self.w) * r[i]:.6f}"
+                )
+                print("w contains nan:", np.isnan(self.w).any())
+                print("b:", self.b)
+                print("X contains nan:", np.isnan(X).any())
+                print("X[i]:", X[i])
+                print("f(X[i]):", self.f(X[i]))
         # -----------------------------------------------------------------------
         
         # w方向のノイズを作成 -----------------------------------------------------

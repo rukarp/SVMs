@@ -95,6 +95,7 @@ class BaseSVM_for_Teian(MySVM):
             self.y[self.my_ind] = self.y_ori
             #print(rank, self.X_all.shape, self.y_all.shape, self.y_all, flush=True)
             
+            E = np.zeros(self.num_samples_all, dtype=float)
             self.K = np.full((self.num_samples_all, self.num_samples_all), np.nan, dtype=float)
             
             for roop in range(self.max_roop): # ループ回数は仮置き
@@ -116,7 +117,7 @@ class BaseSVM_for_Teian(MySVM):
     
                 # 個別に学習して alphas を得る
                 self.alphas[:] = 0
-                self.alphas[active_ind], self.K[np.ix_(active_ind, active_ind)], self.objective_value = self.fit_independent(active_X, active_y)
+                self.alphas[active_ind], self.K[np.ix_(active_ind, active_ind)], E[active_ind], self.objective_value = self.fit_independent(active_X, active_y)
                 self.ind_sv, self.ind_inner = self._get_SV_ind(self.alphas)
     
                 # 目的関数の末尾の値を保存
@@ -160,7 +161,8 @@ class BaseSVM_for_Teian(MySVM):
                         self.w = None
     
                     # バイアスbを計算
-                    self.b = self._calculate_b(self.y, self.alphas, self.K, self.ind_sv, self.ind_inner)
+                    #self.b = self._calculate_b(self.y, self.alphas, self.K, self.ind_sv, self.ind_inner)
+                    self.b = self._calculate_b_by_E(self.y, self.alphas, E)
                     
                     # 識別関数を計算
                     self.f = self.make_decision_func(self.X, self.y, self.alphas, self.w, self.b, self.ind_sv, self.ind_inner)   
@@ -261,7 +263,7 @@ class BaseSVM_for_Teian(MySVM):
         
         #-----------------------------------------------------------------------------#
 
-        return alphas, K, objective_value
+        return alphas, K, E, objective_value
     
     def fit_each(self, X, y):
         """
@@ -278,7 +280,7 @@ class BaseSVM_for_Teian(MySVM):
         # ------------------------ 学習 -------------------------
         
         # 個別に学習して alphas を得る
-        self.alphas, self.K, self.objective_value = self.fit_independent(self.X, self.y)
+        self.alphas, self.K, E, self.objective_value = self.fit_independent(self.X, self.y)
         self.ind_sv, self.ind_inner = self._get_SV_ind(self.alphas)
         
         # 重みwを計算
@@ -288,7 +290,8 @@ class BaseSVM_for_Teian(MySVM):
             self.w = None
 
         # バイアスbを計算
-        self.b = self._calculate_b(self.y, self.alphas, self.K, self.ind_sv, self.ind_inner)
+        #self.b = self._calculate_b(self.y, self.alphas, self.K, self.ind_sv, self.ind_inner)
+        self.b = self._calculate_b_by_E(self.y, self.alphas, E)
                 
         # 識別関数を計算
         self.f = self.make_decision_func(self.X, self.y, self.alphas, self.w, self.b, self.ind_sv, self.ind_inner)

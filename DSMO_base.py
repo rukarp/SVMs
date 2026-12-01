@@ -207,7 +207,6 @@ class BaseDSMO:
     
     
     def _find_up_min_and_low_max(self, y, alphas, E):
-        
         I_0 = np.where((alphas > self.ME) & (alphas < self.C - self.ME))[0]
         I_1 = np.where((alphas <= self.ME) & (y == 1))[0]
         I_2 = np.where((alphas >= self.C - self.ME) & (y == -1))[0]
@@ -330,6 +329,38 @@ class BaseDSMO:
 
         return b
     
+    def _calculate_b_by_E(self, y, alphas, E):
+        """
+        バイアス項 b をエラーキャッシュから計算する関数
+
+        パラメータ:
+        y (array-like): トレーニングデータのラベル
+        alphas (array-like): アルファ値の配列
+        E (array-like): エラーキャッシュの配列
+        
+        戻り値:
+        float: b の値
+        """
+        I_0 = np.where((alphas > self.ME) & (alphas < self.C - self.ME))[0]
+        
+        if len(I_0) > 0:
+            b = -np.mean(E[I_0])
+        
+        else:
+            I_1 = np.where((alphas <= self.ME) & (y == 1))[0]
+            I_2 = np.where((alphas >= self.C - self.ME) & (y == -1))[0]
+            I_3 = np.where((alphas >= self.C - self.ME) & (y == 1))[0]
+            I_4 = np.where((alphas <= self.ME) & (y == -1))[0]
+                
+            I_up = np.concatenate((I_0, I_1, I_2))
+            I_low = np.concatenate((I_0, I_3, I_4))
+            
+            b_min = -np.min(E[I_up])
+            b_max = -np.max(E[I_low])
+            b = (b_min + b_max) / 2
+
+        return b
+    
     def _calculate_b1(self, y, alphas, K, start_ind, end_ind, ind_sv, ind_inner):
         """
         バイアス項 b を計算する関数
@@ -352,11 +383,63 @@ class BaseDSMO:
         local_active_sv_inner = np.concatenate((local_active_sv, local_active_inner))
         
         my_b = np.sum(y[local_active_sv])
+        print(f"{rank}, my_b={my_b}", flush=True)
         for i in ind_sv:
             for j in local_active_sv_inner:
                 my_b -= alphas[j] * y[j] * K[i, j - start_ind]
                 
         b = sum(comm.allgather(my_b)) / len(ind_sv)
+        
+        return b
+
+    def _calculate_b1_by_E(self, y, alphas, my_E):
+        """
+        バイアス項 b をエラーキャッシュから計算する関数
+
+        パラメータ:
+        y (array-like): トレーニングデータのラベル
+        alphas (array-like): アルファ値の配列
+        my_E (array-like): エラーキャッシュの配列
+
+        戻り値:
+        float: b の値
+        """        
+        my_y = y[self.my_ind]
+        my_alphas = alphas[self.my_ind]
+        
+        I_0 = np.where((my_alphas > self.ME) & (my_alphas < self.C - self.ME))[0]
+        
+        # 各エージェントの I_0 の要素数
+        n_sv = len(I_0)
+
+        # 全エージェントの I_0 の要素数を集約
+        n_sum = comm.allreduce(n_sv, op=MPI.SUM)
+
+        if n_sum > 0:
+            # I_0 が存在する場合
+            b_local = -np.sum(my_E[I_0])
+
+            b_sum = comm.allreduce(b_local, op=MPI.SUM)
+
+            b = b_sum / n_sum
+
+        else:
+            # すべてのエージェントで I_0 が存在しない場合
+            I_1 = np.where((my_alphas <= self.ME) & (my_y == 1))[0]
+            I_2 = np.where((my_alphas >= self.C - self.ME) & (my_y == -1))[0]
+            I_3 = np.where((my_alphas >= self.C - self.ME) & (my_y == 1))[0]
+            I_4 = np.where((my_alphas <= self.ME) & (my_y == -1))[0]
+                
+            I_up = np.concatenate((I_0, I_1, I_2))
+            I_low = np.concatenate((I_0, I_3, I_4))
+            
+            b_min_local = -np.min(my_E[I_up])
+            b_max_local = -np.max(my_E[I_low])
+
+            # 全エージェントの上下限を比較
+            b_min = comm.allreduce(b_min_local, op=MPI.MIN)
+            b_max = comm.allreduce(b_max_local, op=MPI.MAX)
+            b = (b_min + b_max) / 2
         
         return b
     
@@ -613,8 +696,8 @@ class BaseDSMO:
             self.w = None
 
         # バイアスbを計算
-        #self.b = self._calculate_b(self.y, self.alphas, K, self.ind_sv, self.ind_inner)
-        self.b = self._calculate_b1(self.y, self.alphas, K, start_ind, end_ind, self.ind_sv, self.ind_inner)
+        #self.b = self._calculate_b1(self.y, self.alphas, K, start_ind, end_ind, self.ind_sv, self.ind_inner)
+        self.b = self._calculate_b1_by_E(self.y, self.alphas, my_E)
 
         self.f = self.make_decision_func(self.X, self.y, self.alphas, self.w, self.b, self.ind_sv, self.ind_inner)
                 
@@ -707,7 +790,8 @@ class BaseDSMO:
             self.w = None
 
         # バイアスbを計算
-        self.b = self._calculate_b(self.y, self.alphas, K, self.ind_sv, self.ind_inner)
+        #self.b = self._calculate_b(self.y, self.alphas, K, self.ind_sv, self.ind_inner)
+        self.b = self._calculate_b_by_E(self.y, self.alphas, E)
                 
         # 識別関数を計算
         self.f = self.make_decision_func(self.X, self.y, self.alphas, self.w, self.b, self.ind_sv, self.ind_inner)

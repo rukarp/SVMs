@@ -26,6 +26,7 @@ import data_iris as ir
 import data_cancer as ca
 import data_adult as ad
 import data_airline as ai
+import data_pseudo as ps
 
 
 comm = MPI.COMM_WORLD
@@ -105,8 +106,8 @@ def main():
     # --------------------------
     
     # --------- cancer ---------
-    X_train, Y_train = ca.X6_5_train, ca.Y6_5_train
-    X_test, Y_test = ca.X_test, ca.Y_test
+    #X_train, Y_train = ca.X6_5_train, ca.Y6_5_train
+    #X_test, Y_test = ca.X_test, ca.Y_test
     # --------------------------
 
     # ---------- adult ---------
@@ -118,7 +119,10 @@ def main():
     #X_train, Y_train = ai.X6_5_train, ai.Y6_5_train
     #X_test, Y_test = ai.X_test, ai.Y_test
     # --------------------------
-    
+
+    # ---- 2次元用人工データ ----
+    #X_train, Y_train = ps.X_train, ps.Y_train
+    #X_test, Y_test = ps.X_test, ps.Y_test
     # -------------------------
 
     # -------- カーネルおよびパラメータ設定 ---------
@@ -134,7 +138,7 @@ def main():
     coef0 = 1
     
     plt = True
-    plt = False
+    #plt = False
     # -----------------------------------------
     
     # ----- ノイズの半径の範囲を指定 (最小値, 最大値) -----
