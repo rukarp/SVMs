@@ -983,8 +983,8 @@ class BaseDSMO:
     
             handles, labels = ax.get_legend_handles_labels()
             fig.legend(handles, labels, loc='lower right')
-            plt.tight_layout()  
-            #plt.tight_layout(rect=[0, 0, 1, 0.85])        
+            #plt.tight_layout()  
+            plt.tight_layout(rect=[0, 0.02, 1, 0.98])     
             #plt.show()
             plt.savefig(f"{SAVE_DIR}/{filename}.pdf")
     
@@ -1010,10 +1010,37 @@ class BaseDSMO:
         plt.contour(xx, yy, Z, levels=[-1, 1], colors='k', linestyles=':')  # f(x) = +-1を点線で
         
         # データプロット
-        plt.scatter(self.X[self.y == min(self.y), 0], self.X[self.y == min(self.y), 1], c='blue', edgecolor='k', s=20, label='label = -1')
+        """plt.scatter(self.X[self.y == min(self.y), 0], self.X[self.y == min(self.y), 1], c='blue', edgecolor='k', s=20, label='label = -1')
         plt.scatter(self.X[self.y == max(self.y), 0], self.X[self.y == max(self.y), 1], c='red', edgecolor='k', s=20, label='label = +1')
         plt.scatter(self.X[self.ind_sv, 0], self.X[self.ind_sv, 1], s=100, facecolors='none', edgecolors='k', label='Support Vectors')        
-        plt.scatter(self.X[self.ind_inner, 0], self.X[self.ind_inner, 1], s=100, facecolors='none', edgecolors='k', marker='^', label='Inner Samples')
+        plt.scatter(self.X[self.ind_inner, 0], self.X[self.ind_inner, 1], s=100, facecolors='none', edgecolors='k', marker='^', label='Inner Samples')"""
+
+                # 表示範囲内のデータを抽出
+        mask = (
+            (self.X[:, 0] >= x_min) & (self.X[:, 0] <= x_max) &
+            (self.X[:, 1] >= y_min) & (self.X[:, 1] <= y_max)
+        )
+
+        # データプロット
+        plt.scatter(self.X[mask & (self.y == min(self.y)), 0],
+                    self.X[mask & (self.y == min(self.y)), 1],
+                    c='blue', edgecolor='k', s=20, label='label = -1')
+
+        plt.scatter(self.X[mask & (self.y == max(self.y)), 0],
+                    self.X[mask & (self.y == max(self.y)), 1],
+                    c='red', edgecolor='k', s=20, label='label = +1')
+
+        # サポートベクター
+        ind_sv = self.ind_sv[mask[self.ind_sv]]
+        plt.scatter(self.X[ind_sv, 0], self.X[ind_sv, 1],
+                    s=100, facecolors='none', edgecolors='k',
+                    label='Support Vectors')
+
+        # Inner Samples
+        ind_inner = self.ind_inner[mask[self.ind_inner]]
+        plt.scatter(self.X[ind_inner, 0], self.X[ind_inner, 1],
+                    s=100, facecolors='none', edgecolors='k',
+                    marker='^', label='Inner Samples')
         
         #plt.rcParams['pdf.fonttype'] = 42
         #plt.rcParams['ps.fonttype'] = 42
