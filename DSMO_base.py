@@ -974,7 +974,7 @@ class BaseDSMO:
                 ax.set_xticks([])
                 ax.set_yticks([])
 
-                ax.set_title(f'Agent {i+1}')
+                ax.set_title(f'Agent {i+1}', fontsize=18)
                 ax.set_aspect('equal')
         
             #fig.suptitle(f'k = {loop}', fontsize=16)
@@ -982,9 +982,9 @@ class BaseDSMO:
             plt.rcParams['ps.fonttype'] = 42
     
             handles, labels = ax.get_legend_handles_labels()
-            fig.legend(handles, labels, loc='lower right')
+            fig.legend(handles, labels, loc='lower right', fontsize=16)
             #plt.tight_layout()  
-            plt.tight_layout(rect=[0, 0.02, 1, 0.98])     
+            plt.tight_layout(rect=[0, 0.03, 1, 0.97])     
             #plt.show()
             plt.savefig(f"{SAVE_DIR}/{filename}.pdf")
     
